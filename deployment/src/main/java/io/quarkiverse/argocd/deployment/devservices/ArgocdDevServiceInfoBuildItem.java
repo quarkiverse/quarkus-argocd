@@ -4,6 +4,10 @@ import io.quarkus.builder.item.SimpleBuildItem;
 
 /**
  * A build item that represents the information required to connect to an Argocd dev service.
+ * <p>
+ * The Dev Service is started after the build steps have been executed: the build item only carries what is known from the
+ * configuration. The admin password is published, when the service is started, as the property
+ * {@code quarkus.argocd.devservices.admin-password}.
  */
 public final class ArgocdDevServiceInfoBuildItem extends SimpleBuildItem {
 
@@ -13,16 +17,14 @@ public final class ArgocdDevServiceInfoBuildItem extends SimpleBuildItem {
     private final String version;
 
     private final String adminUsername;
-    private final String adminPassword;
 
     public ArgocdDevServiceInfoBuildItem(String hostName, int hostPort, boolean portForwardEnabled, String version,
-            String adminUsername, String adminPassword) {
+            String adminUsername) {
         this.hostName = hostName;
         this.hostPort = hostPort;
         this.portForwardEnabled = portForwardEnabled;
         this.version = version;
         this.adminUsername = adminUsername;
-        this.adminPassword = adminPassword;
     }
 
     public int hostPort() {
@@ -43,9 +45,5 @@ public final class ArgocdDevServiceInfoBuildItem extends SimpleBuildItem {
 
     public String adminUsername() {
         return adminUsername;
-    }
-
-    public String adminPassword() {
-        return adminPassword;
     }
 }
