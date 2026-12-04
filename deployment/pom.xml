@@ -33,7 +33,7 @@
           <artifactId>quarkus-kubernetes-client-deployment</artifactId>
       </dependency>
       <dependency>
-        <groupId>com.fasterxml.jackson.dataformat</groupId>
+        <groupId>tools.jackson.dataformat</groupId>
         <artifactId>jackson-dataformat-yaml</artifactId>
       </dependency>
       <dependency>
@@ -61,7 +61,7 @@
       </dependency>
       <dependency>
           <groupId>io.quarkus</groupId>
-          <artifactId>quarkus-junit5-internal</artifactId>
+          <artifactId>quarkus-junit-internal</artifactId>
           <scope>test</scope>
       </dependency>
     </dependencies>

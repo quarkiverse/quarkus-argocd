@@ -11,7 +11,7 @@
 
     <properties>
       <quarkus.package.jar.type>uber-jar</quarkus.package.jar.type>
-      <quarkus.package.add-runner-suffix>false</quarkus.package.add-runner-suffix>
+      <quarkus.package.jar.add-runner-suffix>false</quarkus.package.jar.add-runner-suffix>
     </properties>
 
     <dependencies>
@@ -61,7 +61,7 @@
         </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-junit5</artifactId>
+            <artifactId>quarkus-junit</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
