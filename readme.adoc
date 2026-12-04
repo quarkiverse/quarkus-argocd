@@ -24,7 +24,9 @@ The following table lists, for each release of the extension, the main versions 
 |===
 | Quarkus ArgoCD | Quarkus | Fabric8 Kubernetes Client | Sundrio | Argo CD CRDs
 
-| `999-SNAPSHOT` (next release) | 3.33.3 | 8.0.0 | 0.400.1 | v3.5.5
+| `999-SNAPSHOT` (next release) | 4.0.1 | 8.0.0 | 0.400.1 | v3.5.5
+| 0.7.0 | 3.40.2 | 8.0.0 | 0.400.1 | v3.5.5
+| 0.6.0 | 3.40.1.2 | 8.0.0 | 0.400.1 | v3.5.5
 | 0.5.0 | 3.33.3 | 7.7.0 | 0.103.1 | v2.11
 | 0.4.0 | 3.20.1 | 7.6.1 | 0.103.1 | v2.11
 | 0.3.0 | 3.19.2 | 7.1.0 | 0.103.1 | v2.11

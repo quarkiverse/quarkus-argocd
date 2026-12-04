@@ -19,20 +19,19 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 
 import io.dekorate.utils.Streams;
 import io.dekorate.utils.Strings;
 import io.quarkiverse.argocd.v1alpha1.Application;
 import io.quarkiverse.argocd.v1alpha1.ApplicationList;
 import io.quarkiverse.argocd.v1alpha1.ArgoCDResourceList;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.dataformat.yaml.YAMLWriteFeature;
 
 public class Serialization {
 
@@ -41,16 +40,20 @@ public class Serialization {
     private static final String TAG_PATTERN = "!<.*>";
     private static final String BLANK = "";
 
-    private static JsonFactory JSON_FACTORY = new JsonFactory();
-    private static final ObjectMapper JSON_MAPPER = new ObjectMapper(JSON_FACTORY).registerModule(new Jdk8Module())
-            .setSerializationInclusion(Include.NON_EMPTY);
+    private static final ObjectMapper JSON_MAPPER = JsonMapper.builder()
+            .changeDefaultPropertyInclusion(
+                    incl -> incl.withValueInclusion(Include.NON_EMPTY).withContentInclusion(Include.NON_EMPTY))
+            .build();
 
-    private static YAMLFactory YAML_FACTORY = new YAMLFactory()
-            .enable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
-            .enable(YAMLGenerator.Feature.MINIMIZE_QUOTES);
+    private static final YAMLFactory YAML_FACTORY = YAMLFactory.builder()
+            .enable(YAMLWriteFeature.WRITE_DOC_START_MARKER)
+            .enable(YAMLWriteFeature.MINIMIZE_QUOTES)
+            .build();
 
-    private static final ObjectMapper YAML_MAPPER = new YAMLMapper(YAML_FACTORY).registerModule(new Jdk8Module())
-            .setSerializationInclusion(Include.NON_EMPTY);
+    private static final ObjectMapper YAML_MAPPER = YAMLMapper.builder(YAML_FACTORY)
+            .changeDefaultPropertyInclusion(
+                    incl -> incl.withValueInclusion(Include.NON_EMPTY).withContentInclusion(Include.NON_EMPTY))
+            .build();
 
     public static ObjectMapper jsonMapper() {
         return JSON_MAPPER;
@@ -70,7 +73,7 @@ public class Serialization {
                         .collect(Collectors.joining(",", "[", "]"));
             }
             return JSON_MAPPER.writeValueAsString(object);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
     }
@@ -89,7 +92,7 @@ public class Serialization {
                         .collect(Collectors.joining());
             }
             return YAML_MAPPER.writeValueAsString(object).replaceAll(TAG_PATTERN, BLANK);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
     }
@@ -396,7 +399,7 @@ public class Serialization {
     private static <T> String writeValueAsYamlSafe(T object) {
         try {
             return YAML_MAPPER.writeValueAsString(object);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
     }
@@ -404,7 +407,7 @@ public class Serialization {
     private static <T> String writeValueAsJsonSafe(T object) {
         try {
             return JSON_MAPPER.writeValueAsString(object);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
     }

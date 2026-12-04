@@ -4,7 +4,7 @@ package io.quarkiverse.argocd.v1beta1.argocdspec.repo.sidecarcontainers;
 @com.fasterxml.jackson.annotation.JsonPropertyOrder({ "allowPrivilegeEscalation", "capabilities", "privileged", "procMount",
         "readOnlyRootFilesystem", "runAsGroup", "runAsNonRoot", "runAsUser", "seLinuxOptions", "seccompProfile",
         "windowsOptions" })
-@com.fasterxml.jackson.databind.annotation.JsonDeserialize(using = com.fasterxml.jackson.databind.JsonDeserializer.None.class)
+@tools.jackson.databind.annotation.JsonDeserialize(using = tools.jackson.databind.ValueDeserializer.None.class)
 @lombok.ToString()
 @lombok.EqualsAndHashCode()
 @io.sundr.builder.annotations.Buildable(editableEnabled = false, validationEnabled = false, generateBuilderPackage = false, builderPackage = "io.fabric8.kubernetes.api.builder", refs = {
