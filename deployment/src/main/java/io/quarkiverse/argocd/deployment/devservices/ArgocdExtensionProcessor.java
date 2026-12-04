@@ -4,14 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.jboss.logging.Logger;
-import org.testcontainers.containers.GenericContainer;
 
-import io.fabric8.kubernetes.api.model.*;
-import io.fabric8.kubernetes.api.model.apps.Deployment;
-import io.fabric8.kubernetes.client.KubernetesClient;
-import io.fabric8.kubernetes.client.KubernetesClientBuilder;
-import io.fabric8.kubernetes.client.LocalPortForward;
-import io.fabric8.kubernetes.client.internal.KubeConfigUtils;
 import io.quarkiverse.argocd.deployment.ArgoCDProcessor;
 import io.quarkus.deployment.IsNormal;
 import io.quarkus.deployment.annotations.BuildProducer;
@@ -68,119 +61,33 @@ public class ArgocdExtensionProcessor {
                         "quarkus.argocd.devservices.admin-password", ArgocdDevService::getAdminPassword,
                         "quarkus.argocd.devservices.kube-config", ArgocdDevService::getKubeConfig))
                 .build();
-
-        // Pass the configuration parameters to the utility class
-        Utils.setConfig(argoConfig);
-        Utils.setKubernetesClient(client);
-
-        // Wait till the DNS of the cluster is ready before installing Argo CD: some of its pods (e.g. argocd-redis) fail
-        // and are restarted with an increasing delay when they are created too early after the start of the cluster
-        waitTillPodSelectedByLabelsIsReady(Map.of("k8s-app", "kube-dns"), "kube-system");
-
-        var ARGOCD_CONTROLLER_NAMESPACE = argoConfig.controlPlaneNamespace();
-        // Install the Argocd resources from the YAML manifest file
-        List<HasMetadata> items = client.load(Utils.fetchArgocdResourcesFromURL(argoConfig.version())).items();
-
-        LOG.infof("Creating the argocd controller namespace: %s", ARGOCD_CONTROLLER_NAMESPACE);
-        // @formatter:off
-        client.namespaces()
-            .resource(new NamespaceBuilder()
-                .withNewMetadata()
-                  .withName(ARGOCD_CONTROLLER_NAMESPACE)
-                .endMetadata()
-                .build())
-            .create();
-        // @formatter:on
-
-        // Deploy the different resources: Service, CRD, Deployment, ConfigMap
-        // EXCEPT: Notification & Dex server as non needed
-        List<HasMetadata> filteredItems = items.stream()
-                .filter(r -> !(r instanceof Deployment &&
-                        (ARGOCD_DEX_SERVER_NAME.equals(r.getMetadata().getName())
-                                || ARGOCD_NOTIFICATION_CONTROLLER_NAME.equals(r.getMetadata().getName()))))
-                .collect(Collectors.toList());
-
-        LOG.info("Deploying the argocd resources ...");
-        for (HasMetadata item : filteredItems) {
-            var res = client.resource(item).inNamespace(ARGOCD_CONTROLLER_NAMESPACE);
-            res.create();
-            assertNotNull(res);
-        }
-
-        // Patch the Argocd ConfigMap Command parameters
-        // The parameter: insecure.server=true will run the Argocd server without TLS
-        client.resources(ConfigMap.class)
-                .inNamespace(ARGOCD_CONTROLLER_NAMESPACE)
-                .withName(ARGOCD_CMD_PARAMS_CM)
-                .edit(cm -> new ConfigMapBuilder(cm).addToData("insecure.server", "true").build());
-
-        // Waiting till the pods are ready/running ...
-        waitTillArgocdPodSelectedByLabelIsReady("app.kubernetes.io/name", ARGOCD_REDIS_NAME);
-        waitTillArgocdPodSelectedByLabelIsReady("app.kubernetes.io/name", ARGOCD_REPO_SERVER_NAME);
-        waitTillArgocdPodSelectedByLabelIsReady("app.kubernetes.io/name", ARGOCD_SERVER_NAME);
-        waitTillArgocdPodSelectedByLabelIsReady("app.kubernetes.io/name", ARGOCD_APPLICATIONSET_CONTROLLER_NAME);
-        waitTillArgocdPodIsReady(ARGOCD_APP_CONTROLLER_NAME + "-0");
-
-        if (argoConfig.portForwardEnabled()) {
-            // Port-forward the traffic from host port to pod's container's port
-            Pod argocdServerPod = client.pods()
-                    .inNamespace(ARGOCD_CONTROLLER_NAMESPACE)
-                    .withLabel("app.kubernetes.io/name", ARGOCD_SERVER_NAME)
-                    .list().getItems().get(0);
-
-            LOG.info("Launch Port Forward ...");
-            LocalPortForward portForward = client.pods()
-                    .resource(argocdServerPod)
-                    .portForward(8080, Integer.parseInt(argoConfig.hostPort()));
-            LOG.infof("Port forwarded to the host port: %d", portForward.getLocalPort());
-        }
-
-        if (argoConfig.debugEnabled()) {
-            // List the pods running under the Argocd controller namespace
-            client.resources(Pod.class)
-                    .inNamespace(ARGOCD_CONTROLLER_NAMESPACE)
-                    .list().getItems().stream().forEach(p -> {
-                        LOG.infof("Pod : %, status: %s", p.getMetadata().getName(),
-                                p.getStatus().getConditions().get(0).getStatus());
-                    });
-        }
-
-        // Get the argocd admin secret
-        var argocd_admin_password = client.resources(Secret.class)
-                .inNamespace(ARGOCD_CONTROLLER_NAMESPACE).withName(ARGOCD_INITIAL_ADMIN_SECRET_NAME)
-                .get().getData().get("password");
-        LOG.infof("Argocd admin password : %s", new String(Base64.getDecoder().decode(argocd_admin_password)));
-
-        // TODO: To be reviewed in order to pass argocd parameters for the service consuming the extension
-        Map<String, String> configOverrides = Map.of(
-                "quarkus.argocd.devservices.controller-namespace", ARGOCD_CONTROLLER_NAMESPACE,
-                "quarkus.argocd.devservices.admin-password", new String(Base64.getDecoder().decode(argocd_admin_password)),
-                "quarkus.argocd.devservices.kube-config", kubeServiceInfo.get().getKubeConfig());
-
-        argocdDevServiceInfoBuildItemBuildProducer.produce(
-                new ArgocdDevServiceInfoBuildItem(
-                        argoConfig.hostName(),
-                        Integer.parseInt(argoConfig.hostPort()),
-                        argoConfig.portForwardEnabled(),
-                        argoConfig.version(),
-                        "admin",
-                        argocd_admin_password));
-
-        devServicesResultBuildItem.produce(new DevServicesResultBuildItem.RunningDevService(
-                ArgoCDProcessor.FEATURE,
-                kubeServiceInfo.get().getContainerId(),
-                new ContainerShutdownCloseable(new DummyContainer(), ArgoCDProcessor.FEATURE),
-                configOverrides).toBuildItem());
-
-        LOG.info("Created the argocd platform on kind ...");
     }
 
-    private class DummyContainer extends GenericContainer<DummyContainer> implements Closeable {
-        private static final Logger LOG = Logger.getLogger(DummyContainer.class);
-
-        @Override
-        public void close() {
-            LOG.info("Closing the argocd container ...");
+    @BuildStep
+    ArgocdDevServiceInfoBuildItem devServiceInfo(ArgocdDevServiceConfig argoConfig) {
+        if (!argoConfig.enabled()) {
+            return null;
         }
+        return new ArgocdDevServiceInfoBuildItem(
+                argoConfig.hostName(),
+                Integer.parseInt(argoConfig.hostPort()),
+                argoConfig.portForwardEnabled(),
+                argoConfig.version(),
+                "admin");
+    }
+
+    /**
+     * The values identifying the Dev Service: the service is restarted when one of them changes.
+     */
+    private static List<Object> serviceConfig(ArgocdDevServiceConfig argoConfig) {
+        return List.of(
+                argoConfig.version(),
+                argoConfig.controlPlaneNamespace(),
+                argoConfig.clusterType(),
+                argoConfig.hostName(),
+                argoConfig.hostPort(),
+                argoConfig.timeOut(),
+                argoConfig.debugEnabled(),
+                argoConfig.portForwardEnabled());
     }
 }
