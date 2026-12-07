@@ -71,7 +71,7 @@ public class ArgocdExtensionProcessor {
         return new ArgocdDevServiceInfoBuildItem(
                 argoConfig.hostName(),
                 Integer.parseInt(argoConfig.hostPort()),
-                argoConfig.ingress().portForwardEnabled(),
+                argoConfig.portForwardEnabled(),
                 argoConfig.version(),
                 "admin");
     }
@@ -88,7 +88,6 @@ public class ArgocdExtensionProcessor {
                 argoConfig.hostPort(),
                 argoConfig.timeOut(),
                 argoConfig.debugEnabled(),
-                argoConfig.ingress().version(),
-                argoConfig.ingress().portForwardEnabled());
+                argoConfig.portForwardEnabled());
     }
 }
