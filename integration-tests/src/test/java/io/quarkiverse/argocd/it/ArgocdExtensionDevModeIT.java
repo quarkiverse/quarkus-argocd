@@ -13,9 +13,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.fabric8.kubernetes.api.model.ConfigMapBuilder;
 import io.fabric8.kubernetes.api.model.NamespaceBuilder;
 import io.fabric8.kubernetes.api.model.ObjectMeta;
@@ -30,6 +27,7 @@ import io.quarkiverse.argocd.it.model.ArgoConfigurator;
 import io.quarkiverse.argocd.v1alpha1.AppProject;
 import io.quarkiverse.argocd.v1alpha1.Application;
 import io.quarkus.test.junit.QuarkusTest;
+import tools.jackson.databind.json.JsonMapper;
 
 @QuarkusTest
 public class ArgocdExtensionDevModeIT {
@@ -44,8 +42,9 @@ public class ArgocdExtensionDevModeIT {
 
     @BeforeAll
     public static void setup() {
-        var objectMapper = new ObjectMapper();
-        objectMapper.addMixIn(ObjectMeta.class, ObjectMetaMixin.class);
+        var objectMapper = JsonMapper.builder()
+                .addMixIn(ObjectMeta.class, ObjectMetaMixin.class)
+                .build();
 
         var kubernetesSerialization = new KubernetesSerialization(objectMapper, true);
         client = new KubernetesClientBuilder()
@@ -83,7 +82,7 @@ public class ArgocdExtensionDevModeIT {
      */
     @Test
     @Order(1)
-    public void testCaseOne() throws NoSuchAlgorithmException, KeyManagementException, JsonProcessingException {
+    public void testCaseOne() throws NoSuchAlgorithmException, KeyManagementException {
         //AppProject appProject = new AppProject("default",ARGOCD_CONTROL_PLANE_NAMESPACE,"*","*","*",null);
 
         AppProjectConfig appProjectConfig = new AppProjectConfig();
